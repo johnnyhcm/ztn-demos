@@ -57,45 +57,6 @@
     return '';
   }
 
-  function parseCsv(content) {
-    const source = content.replace(/^\uFEFF/, '');
-    const rows = [];
-    const cellPattern = /(?:"((?:[^"]|"")*)"|([^,\r\n"]*))(,|\r\n|\r|\n|$)/y;
-    let row = [];
-    let line = 1;
-    let rowLine = 1;
-    while (cellPattern.lastIndex < source.length) {
-      const cell = cellPattern.exec(source);
-      if (!cell) throw new Error('第 ' + line + ' 行 CSV 格式错误');
-      row.push((cell[1]?.replace(/""/g, '"') ?? cell[2]).trim());
-      line += (cell[0].match(/\r\n|\r|\n/g) || []).length;
-      if (cell[3] === ',' && cellPattern.lastIndex < source.length) continue;
-      if (cell[3] === ',') row.push('');
-      if (row.some(Boolean)) rows.push({ line: rowLine, cells: row });
-      row = [];
-      rowLine = line;
-    }
-    return rows;
-  }
-
-  function importRecords(content, schema, records) {
-    const [header, ...rows] = parseCsv(content);
-    const columns = [...schema.dimensions, ...schema.salary];
-    if (!header || header.cells.length !== columns.length || columns.some((field, index) => header.cells[index] !== field)) {
-      throw new Error('表头与当前页签模板不一致，请下载模板。');
-    }
-    if (!rows.length) throw new Error('文件中没有基准记录。');
-    const combinations = new Set(records.map((record) => combinationKey(record, schema.dimensions)));
-    return rows.map(({ line, cells }) => {
-      if (cells.length !== columns.length) throw new Error('第 ' + line + ' 行的列数与模板不一致。');
-      const record = Object.fromEntries(columns.map((field, index) => [field, cells[index]]));
-      const error = validate(record, schema, combinations);
-      if (error) throw new Error('第 ' + line + ' 行，' + error);
-      combinations.add(combinationKey(record, schema.dimensions));
-      return record;
-    });
-  }
-
   function openDialog(title, body, opener, submit, { confirmLabel = '确定', cancelLabel = '取消', danger = false, importing = false } = {}) {
     const dialog = document.createElement('dialog');
     dialog.className = 'median-dialog' + (importing ? ' median-import-dialog' : '');
@@ -105,7 +66,7 @@
       + '<div class="median-dialog-body">' + body + '<p class="median-error" role="alert" hidden></p></div>'
       + '<footer><button type="button" class="median-action median-cancel">' + cancelLabel + '</button>'
       + '<button type="submit" class="median-action ' + (danger ? 'median-danger-primary' : 'median-primary')
-      + '">' + confirmLabel + '</button></footer></form>';
+      + '"' + (submit ? '' : ' disabled') + '>' + confirmLabel + '</button></footer></form>';
     const form = dialog.querySelector('form');
     const error = dialog.querySelector('.median-error');
     const confirm = form.querySelector('[type=submit]');
@@ -117,6 +78,7 @@
     }, { once: true });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (!submit) return;
       error.hidden = true;
       confirm.disabled = true;
       try {
@@ -133,7 +95,6 @@
     });
     document.body.append(dialog);
     dialog.showModal();
-    return dialog;
   }
 
   function fieldMarkup(field, value, { readonly = false, required = false, number = false } = {}) {
@@ -179,66 +140,12 @@
     });
   }
 
-  function downloadCsv(name, columns, rows = []) {
-    const encode = (value) => {
-      const text = String(value ?? '');
-      const safe = /^[\s]*[=+@-]/.test(text) ? "'" + text : text;
-      return '"' + safe.replace(/"/g, '""') + '"';
-    };
-    const content = [columns, ...rows].map((row) => row.map(encode).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob(['\uFEFF' + content + '\r\n'], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name + '.csv';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  function downloadImportTemplate(label, schema) {
-    downloadCsv(label + '专有基准导入模板', [...schema.dimensions, ...schema.salary]);
-  }
-
-  function openImport({ schema, label, records, opener, update }) {
-    let file;
-    const dialog = openDialog('导入', '<div class="median-import-fields">'
-      + '<button type="button" class="median-file-picker">' + icon('inbox')
-      + '<span class="median-file-name">点击或拖动文件上传</span></button>'
-      + '<input type="file" accept=".csv,text/csv" hidden>'
-      + '<span class="median-file-format">支持的文件格式：.csv</span>'
-      + '<button type="button" class="median-download">下载模板.csv</button></div>',
-    opener, async () => {
-      if (!file || !/\.csv$/i.test(file.name)) throw new Error('请选择 CSV 文件。');
-      const additions = importRecords(await file.text(), schema, records);
-      return () => {
-        records.push(...additions);
-        update('已导入 ' + additions.length + ' 条中位值记录');
-      };
-    }, { confirmLabel: '上传', cancelLabel: '关闭', importing: true });
-    const input = dialog.querySelector('input[type=file]');
-    const dropArea = dialog.querySelector('.median-import-fields');
-    const upload = dialog.querySelector('[type=submit]');
-    function setFile(selectedFile) {
-      file = selectedFile;
-      dialog.querySelector('.median-file-name').textContent = file?.name || '点击或拖动文件上传';
-      dialog.querySelector('.median-error').hidden = true;
-      upload.disabled = !file;
-    }
-    upload.disabled = true;
-    dialog.querySelector('.median-file-picker').onclick = () => input.click();
-    input.addEventListener('change', () => setFile(input.files[0]));
-    dropArea.addEventListener('dragover', (event) => {
-      event.preventDefault();
-      dropArea.classList.add('is-dragging');
-    });
-    dropArea.addEventListener('dragleave', (event) => {
-      if (!dropArea.contains(event.relatedTarget)) dropArea.classList.remove('is-dragging');
-    });
-    dropArea.addEventListener('drop', (event) => {
-      event.preventDefault();
-      dropArea.classList.remove('is-dragging');
-      setFile(event.dataTransfer.files[0]);
-    });
-    dialog.querySelector('.median-download').onclick = () => downloadImportTemplate(label, schema);
+  function openImport(opener) {
+    openDialog('导入中位值', '<div class="median-import-fields">'
+      + '<div class="median-file-picker">' + icon('inbox') + '<span>点击或拖动文件上传</span></div>'
+      + '<span class="median-file-format">支持的文件格式：.xlsx, .xls</span>'
+      + '<span class="median-download">下载模板.xlsx</span></div>',
+    opener, null, { confirmLabel: '上传', cancelLabel: '关闭', importing: true });
   }
 
   function columnMinimum(column) {
@@ -414,16 +321,8 @@
       const index = Number(rowIndex ?? -1);
       const options = { schema, label, departments, records, opener, update, mode, index };
       switch (mode) {
-        case 'import': openImport(options); break;
-        case 'export': {
-          if (records.length === 0) {
-            downloadImportTemplate(label, schema);
-          } else {
-            const visible = visibleColumns();
-            downloadCsv(organization + '·' + label + '中位值', visible, records.map((record) => visible.map((column) => value(record, column))));
-          }
-          break;
-        }
+        case 'import': openImport(opener); break;
+        case 'export': notify(records.length ? '导出文件格式：.xlsx' : '导出空模板格式：.xlsx'); break;
         case 'clear':
           selected.clear();
           syncSelection();

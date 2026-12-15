@@ -360,7 +360,6 @@
   background: #f8faff;
 }
 
-.median-import-fields.is-dragging { background: #edf3ff; }
 .median-import-dialog { width: min(600px, calc(100vw - 32px)); }
 .median-import-dialog header { padding-bottom: 0; background: #fff; color: #333; }
 .median-import-dialog footer { border-top: 0; }
@@ -376,13 +375,11 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  cursor: pointer;
 }
 
 .median-file-picker svg { width: 32px; height: 32px; color: #0e66fb; }
 .median-file-format { color: #666; }
-.median-download { border: 0; background: transparent; color: #0e66fb; font: inherit; cursor: pointer; }
-.median-download:hover { text-decoration: underline; }
+.median-download { color: #0e66fb; }
 .median-delete-message { margin: 8px 0; }
 
 .median-toast {
