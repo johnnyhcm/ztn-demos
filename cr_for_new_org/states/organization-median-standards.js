@@ -10,10 +10,17 @@
     }
   };
   const classes = { '研发族': ['后端开发类', '测试类', '前端开发类'], '职能族': ['产品运营类', '人力资源类'], '产品族': ['产品管理类'] };
-  const regions = { '日本': ['东京', '大阪'], '德国': ['巴伐利亚州/慕尼黑', '柏林'], '美国': ['加利福尼亚州', '纽约州'], '英国': ['伦敦'], '法国': ['巴黎'] };
+  const regions = { '中国': ['北京', '上海', '福建'], '日本': ['东京', '大阪'], '德国': ['巴伐利亚州/慕尼黑', '柏林'], '美国': ['加利福尼亚州', '纽约州'], '英国': ['伦敦'], '法国': ['巴黎'] };
   const levels = ['P2-1', 'P3-1', 'P3-2', 'P4-1', 'P4-2', 'P5-1', 'P6-1', 'M1'];
   const layouts = {};
+  const currencies = { USD: '美元', EUR: '欧元', JPY: '日元', GBP: '英镑', CNY: '人民币', CAD: '加拿大元', AUD: '澳大利亚元' };
+  const currencyLabel = code => currencies[code] ? `${currencies[code]}(${code})` : code;
   const icons = {
+    search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+    reset: '<path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/>',
+    filter: '<path d="M2 4h20l-8 9v7l-4 1v-8z"/>',
+    save: '<path d="M3 3h15l3 3v15H3zM7 3v6h10V3M7 21v-8h10v8"/>',
+    controls: '<path d="M4 3v18M12 3v18M20 3v18M1 9h6M9 15h6M17 7h6"/>',
     add: '<path d="M12 5v14M5 12h14"/>',
     import: '<path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/>',
     export: '<path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/>',
@@ -75,7 +82,16 @@
     const form = dialog.querySelector('form');
     const error = dialog.querySelector('.median-error');
     const confirm = form.querySelector('[type=submit]');
-    dialog.querySelector('.median-close').onclick = () => dialog.close();
+    const close = dialog.querySelector('.median-close');
+    if (danger) {
+      dialog.classList.add('median-delete-dialog');
+      dialog.querySelector('.median-dialog-body p').id = 'median-delete-message';
+      dialog.setAttribute('aria-describedby', 'median-delete-message');
+      close.remove();
+      confirm.autofocus = true;
+    } else {
+      close.onclick = () => dialog.close();
+    }
     dialog.querySelector('.median-cancel').onclick = () => dialog.close();
     dialog.addEventListener('close', () => {
       dialog.remove();
@@ -103,17 +119,17 @@
     return dialog;
   }
 
-  function options(values, current, placeholder = '请选择') {
+  function options(values, current, placeholder = '请选择', display = item => item) {
     const items = new Set(values);
     if (current) items.add(current);
     return '<option value="">' + placeholder + '</option>' + [...items].map(item =>
-      '<option' + (item === current ? ' selected' : '') + '>' + escapeHtml(item) + '</option>').join('');
+      '<option value="' + escapeHtml(item) + '"' + (item === current ? ' selected' : '') + '>' + escapeHtml(display(item)) + '</option>').join('');
   }
 
-  function departmentPicker(paths, eligible, current, editing) {
+  function departmentPicker(paths, eligible, current, editing, filtering = false) {
     const picker = document.createElement('div');
     picker.className = 'median-org-picker';
-    picker.innerHTML = '<span><span class="median-required">* </span>部门</span>'
+    picker.innerHTML = (filtering ? '<span>部门</span>' : '<span><span class="median-required">* </span>部门</span>')
       + '<input type="hidden" name="orgId"><button type="button" aria-label="部门" aria-expanded="false"></button>'
       + '<div class="median-org-menu" hidden></div>';
     const button = picker.querySelector('button');
@@ -128,6 +144,8 @@
     function choose(id) {
       const path = paths.get(id);
       input.value = id || '';
+      button.classList.toggle('is-empty', !id);
+      input.dispatchEvent(new Event('change', { bubbles: true }));
       button.textContent = path?.at(-1).name || '请选择部门';
       button.title = path?.map(node => node.name).join(' / ') || '';
       toggle(false);
@@ -155,6 +173,14 @@
       }
     }
     choose(selectable.has(current) || editing ? current : '');
+    if (filtering) {
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.textContent = '全部部门';
+      clear.onclick = () => choose('');
+      menu.append(clear);
+      picker.setDepartment = choose;
+    }
     button.disabled = editing;
     if (!editing) addChildren(null, menu);
     button.onclick = () => toggle(menu.hidden);
@@ -184,27 +210,29 @@
     const choices = {
       '城市级别': ['一线', '非一线'], '国家': Object.keys(regions), '地区': regions[current['国家']] || [],
       '职级': levels, '职族': Object.keys(classes), '职类': classes[current['职族']] || [],
-      '计薪币种': ['USD', 'EUR', 'JPY', 'GBP', 'CNY', 'CAD', 'AUD']
+      '计薪币种': Object.keys(currencies)
     };
     function field(name, control) {
       const mark = name === '地区' ? '' : '<span class="median-required">* </span>';
       return '<label><span>' + mark + name + '</span>' + control + '</label>';
     }
     const locked = editing ? ' disabled' : '';
-    const parent = domestic ? '' : field('二级部门', '<select disabled><option>' + escapeHtml(root) + '</option></select>');
-    const org = domestic ? '<div data-picker></div>' : field('三级部门', '<select name="orgId" required' + locked + '><option value="">请选择部门</option>' + entries.join('') + '</select>');
+    const parent = domestic ? '' : field('二级部门', '<select name="parent" required' + locked + '>' + options(root ? [root] : [], current.orgId ? root : '') + '</select>');
+    const org = domestic ? '<div data-picker></div>' : field('三级部门', '<select name="orgId" required' + locked + '><option value="">请选择</option>' + entries.join('') + '</select>');
     const inputs = [...schema.dimensions, ...schema.salary].map(name => {
       const attrs = ' name="' + name + '"' + (name === '地区' ? '' : ' required');
       if (choices[name]) {
         const disabled = (editing && schema.dimensions.includes(name)) || !choices[name].length;
-        const placeholder = name === '地区' && !current['国家'] ? '请先选择国家' : '请选择';
-        return field(name, '<select' + attrs + (disabled ? ' disabled' : '') + '>' + options(choices[name], current[name], placeholder) + '</select>');
+        let placeholder = '请选择';
+        if (name === '地区' && !current['国家']) placeholder = '请先选择国家';
+        if (name === '职类' && !current['职族']) placeholder = '--';
+        return field(name, '<select' + attrs + (disabled ? ' disabled' : '') + '>' + options(choices[name], current[name], placeholder, name === '计薪币种' ? currencyLabel : undefined) + '</select>');
       }
       const percent = name === '绩效工资占比' ? '<span class="median-percent">%</span>' : '';
       return field(name, '<input type="number" min="0" step="' + (name === '标准奖金月数' ? '0.1' : '0.01') + '"' + attrs
         + ' value="' + escapeHtml(current[name]) + '">' + percent);
     });
-    const title = (editing ? '编辑' : '新建') + label + '薪酬中位值';
+    const title = {add:'新建', copy:'复制', edit:'编辑'}[mode] + label + '薪酬中位值';
     const dialog = openDialog(title, '<div class="median-fields">' + parent + org + inputs.join('') + '</div>', opener, form => {
       const record = Object.fromEntries(form);
       if (editing) {
@@ -223,12 +251,53 @@
       };
     });
     if (domestic) dialog.querySelector('[data-picker]').replaceWith(departmentPicker(paths, eligible, current.orgId, editing));
-    else dialog.classList.add('median-overseas');
-    const controls = dialog.querySelector('form').elements;
+    dialog.classList.add('median-editor');
+    const editor = dialog.querySelector('form');
+    editor.noValidate = true;
+    const controls = editor.elements;
+    function check(control) {
+      const wrapper = control.closest('label, .median-org-picker');
+      const visible = control.type === 'hidden' ? wrapper.querySelector('button') : control;
+      let message = '';
+      if (!control.value && (control.required || control.name === 'orgId')) message = '必填项不能为空';
+      if (control.validity.rangeUnderflow) message = '请输入非负数';
+      if (control.validity.stepMismatch) message = control.step === '0.1' ? '最多保留1位小数' : '最多保留2位小数';
+      if (control.validity.badInput) message = '请输入有效数字';
+      wrapper.querySelector('.median-hint')?.remove();
+      visible.setAttribute('aria-invalid', String(!!message));
+      if (!message) return;
+      const hint = document.createElement('span');
+      hint.className = 'median-hint';
+      hint.setAttribute('role', 'alert');
+      hint.textContent = message;
+      wrapper.append(hint);
+      return visible;
+    }
+    editor.addEventListener('submit', event => {
+      const invalid = [...editor.querySelectorAll('.median-fields [name]')].map(check).find(Boolean);
+      if (invalid) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        invalid.focus();
+      }
+    }, true);
+    editor.addEventListener('input', event => {
+      if (event.target.name) check(event.target);
+      editor.querySelector('.median-error').hidden = true;
+    });
+    controls.orgId.onchange = () => check(controls.orgId);
+    if (!domestic && !editing) {
+      controls.orgId.disabled = !controls.parent.value;
+      controls.parent.onchange = () => {
+        controls.orgId.value = '';
+        controls.orgId.disabled = !controls.parent.value;
+      };
+    }
     function link(parent, child, dictionary) {
       controls[parent].onchange = () => {
         const values = dictionary[controls[parent].value] || [];
-        controls[child].innerHTML = options(values);
+        const empty = child === '地区' ? '请先选择国家' : '--';
+        controls[child].innerHTML = options(values, '', values.length ? '请选择' : empty);
         controls[child].disabled = !values.length;
       };
     }
@@ -285,15 +354,23 @@
     const label = type === 'domestic' ? '国内' : '海外';
     const domestic = type === 'domestic';
     const departments = domestic ? ['部门全称'] : ['二级部门', '三级部门'];
-    const columns = [...departments, ...schema.dimensions, ...schema.salary, '最后更新时间'];
-    const filters = ['部门', domestic ? '城市级别' : '国家/地区', '职级', '职类', '职族'];
-    const search = '<form class="median-filters">' + filters.map(name => {
-      const control = name === '城市级别' ? '<select name="城市级别">' + options(['一线', '非一线']) + '</select>'
-        : '<input type="search" name="' + name + '" placeholder="请输入关键字搜索">';
-      return '<label>' + name + control + '</label>';
-    }).join('')
-      + '<div><button class="median-action" type="reset">重置</button> <button class="median-action median-primary">查询</button></div></form>';
-    const layout = layouts[type] ??= { hidden: new Set(), widths: {}, index: true, bordered: false };
+    const layout = layouts[type] ??= {
+      hidden: new Set(), widths: {}, index: true, bordered: false, presets: new Map(),
+      columns: [...departments, ...schema.dimensions, ...schema.salary, '最后更新时间']
+    };
+    const columns = layout.columns;
+    const area = domestic ? '<label>城市级别<select name="城市级别">' + options(['一线', '非一线']) + '</select></label>'
+      : '<div class="median-area">国家/地区<details><summary>请选择</summary><div>'
+        + Object.entries(regions).map(([country, places], i) => (i === 1 ? '<details><summary>非中国</summary>' : '') + `<details><summary><input type="checkbox" data-country="${country}">${country}</summary>`
+          + places.map(place => `<label><input type="checkbox" name="area" value="${country}/${place}">${place}</label>`).join('') + '</details>').join('')
+        + '</details></div></details></div>';
+    const dictionaries = {职级:levels, 职类:Object.values(classes).flat(), 职族:Object.keys(classes)};
+    const search = `<div class="median-query"><b>${icon('filter')}查询条件</b><select aria-label="查询方案"><option>标准方案</option></select>`
+      + [['save','保存查询方案'],['settings','配置方案字段'],['delete','删除方案']].map(([key,text])=>`<button type="button" title="${text}" aria-label="${text}" data-preset="${key}" class="median-action">${icon(key)}</button>`).join('')
+      + '</div><form class="median-filters"><div data-filter-org></div>' + area
+      + Object.entries(dictionaries).map(([name,items]) => `<label${name==='职族'?' hidden':''}>${name}<input type="search" name="${name}" list="filter-${name}" placeholder="请输入关键字搜索"><datalist id="filter-${name}">${options(items)}</datalist></label>`).join('')
+      + `<div class="median-query-actions"><button type="button" class="median-action" aria-expanded="false">${icon('controls')}<span>显示高级筛选</span></button>`
+      + `<button class="median-action" type="reset">${icon('reset')}重置</button><button type="submit" class="median-action median-primary">${icon('search')}查询</button></div></form>`;
     const selected = new Set();
     const rowActions = [['edit', '编辑'], ['copy', '复制'], ['delete', '删除']];
     const toolbarButton = (action, caption) => '<button type="button" class="median-action median-primary" data-standard-action="'
@@ -306,15 +383,28 @@
       + toolbarButton('export', '导出') + '<details class="median-column-settings">'
       + '<summary class="median-action median-settings-trigger" aria-label="列设置" title="列设置">' + icon('settings') + '</summary>'
       + '<div class="median-settings-menu"><div class="median-settings-options">'
-      + '<label><input type="checkbox" data-column-option="all">列展示</label>'
+      + '<label><input type="checkbox" data-column-option="all">列显示</label>'
       + '<label><input type="checkbox" data-column-option="index"' + (layout.index ? ' checked' : '') + '>序号列</label>'
       + '<label><input type="checkbox" data-column-option="bordered"' + (layout.bordered ? ' checked' : '') + '>边框</label></div>'
-      + '<div class="median-settings-columns">' + columns.map((column) => '<label><input type="checkbox" data-column-name="'
+      + '<div class="median-settings-columns">' + columns.map((column) => '<label draggable="true"><span title="拖动排序">✥</span><input type="checkbox" data-column-name="'
         + column + '"' + (layout.hidden.has(column) ? '' : ' checked') + '>' + column + '</label>').join('')
       + '</div></div></details></div></div>'
-      + '<div class="median-table-shell"><table class="median-table median-standards-table"></table></div>';
+      + '<div class="median-table-shell"><table class="median-table median-standards-table"></table></div><div class="median-pages"></div>';
     const table = container.querySelector('table');
-    const settings = container.querySelector('details');
+    const settings = container.querySelector('.median-column-settings');
+    let dragging;
+    const order = settings.querySelector('.median-settings-columns');
+    order.ondragstart = event => { dragging = event.target.closest('label'); };
+    order.ondragover = event => event.preventDefault();
+    order.ondrop = event => {
+      event.preventDefault();
+      const target = event.target.closest('label');
+      if (!dragging || !target || target === dragging) return;
+      if (dragging.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) target.after(dragging);
+      else target.before(dragging);
+      columns.splice(0, columns.length, ...Array.from(order.querySelectorAll('input'), el => el.dataset.columnName));
+      update();
+    };
     const summary = settings.querySelector('summary');
     const columnToggles = [...settings.querySelectorAll('[data-column-name]')];
     const allColumnsToggle = settings.querySelector('[data-column-option="all"]');
@@ -323,23 +413,179 @@
     const exportButton = container.querySelector('[data-standard-action="export"]');
     const visibleColumns = () => columns.filter((column) => !layout.hidden.has(column));
     const form = container.querySelector('.median-filters');
+    const picker = departmentPicker(paths, [...paths].filter(([id])=>allowed(type,id)), '', false, true);
+    form.querySelector('[data-filter-org]').replaceWith(picker);
+    const advanced = form.querySelector('.median-query-actions button');
+    const family = form.elements['职族'].closest('label');
+    advanced.onclick = () => {
+      family.hidden = !family.hidden;
+      advanced.setAttribute('aria-expanded', String(!family.hidden));
+      advanced.querySelector('span').textContent = family.hidden ? '显示高级筛选' : '隐藏高级筛选';
+    };
+    const areaMenu = form.querySelector('.median-area > details');
+    function syncAreas() {
+      if (!areaMenu) return;
+      const labels = [];
+      for (const parent of areaMenu.querySelectorAll('[data-country]')) {
+        const children = [...parent.closest('details').querySelectorAll('[name=area]')];
+        const active = children.filter(el=>el.checked);
+        parent.checked = active.length === children.length;
+        parent.indeterminate = active.length > 0 && !parent.checked;
+        if (parent.checked) labels.push(parent.dataset.country);
+        else labels.push(...active.map(el=>el.value));
+      }
+      areaMenu.firstElementChild.textContent = labels.join('、') || '请选择';
+    }
+    if (areaMenu) {
+      areaMenu.onchange = event => {
+        const input = event.target;
+        if (input.dataset.country) input.closest('details').querySelectorAll('[name=area]').forEach(el=>{el.checked=input.checked;});
+        syncAreas();
+      };
+      areaMenu.onfocusout = event => { if (!areaMenu.contains(event.relatedTarget)) areaMenu.open=false; };
+    }
+    const preset = container.querySelector('.median-query select');
+    function refreshPresets(name='标准方案') {
+      preset.replaceChildren(...['标准方案', ...layout.presets.keys()].map(key=>new Option(key,key)));
+      preset.value = name;
+      container.querySelector('[data-preset=delete]').disabled = !layout.presets.has(name);
+    }
+    refreshPresets();
+    const filterNames = ['部门', domestic ? '城市级别' : '国家/地区', '职级', '职类', '职族'];
+    const filterFields = [...form.children].slice(0, filterNames.length);
+    let enabled = filterNames;
+    function applyFields(names) {
+      enabled = names;
+      filterFields.forEach((field, i) => {
+        const active = names.includes(filterNames[i]);
+        if (field !== family || !active) field.hidden = !active;
+        if (active) return;
+        if (field === picker) picker.setDepartment('');
+        else if (field.matches('.median-area')) {
+          field.querySelectorAll('input').forEach(input => { input.checked = false; });
+          syncAreas();
+        } else field.querySelector('input,select').value = '';
+      });
+      advanced.hidden = !names.includes('职族');
+      if (family.hidden) {
+        advanced.setAttribute('aria-expanded','false');
+        advanced.querySelector('span').textContent = '显示高级筛选';
+      }
+    }
+    preset.onchange = () => {
+      const name = preset.value;
+      form.reset();
+      refreshPresets(name);
+      const saved = layout.presets.get(name);
+      applyFields(saved?.fields || filterNames);
+      for (const [key,text] of saved?.values || []) {
+        if (key === 'orgId') picker.setDepartment(text);
+        else if (key === 'area') [...form.querySelectorAll('[name=area]')].find(el=>el.value===text).checked=true;
+        else form.elements[key].value=text;
+      }
+      if (family.hidden && form.elements['职族'].value) advanced.click();
+      syncAreas();
+      form.requestSubmit();
+    };
+    container.querySelectorAll('[data-preset]').forEach(button=>{
+      button.onclick = () => {
+        const mode=button.dataset.preset;
+        const old=preset.value;
+        if (mode === 'settings') {
+          const fields = filterNames.map(name => `<label>${name}<input type="checkbox" role="switch" name="fields" value="${name}" ${enabled.includes(name)?'checked':''}></label>`);
+          const config = openDialog(button.title, '<div class="median-field-config"><input type="search" placeholder="请输入"><output></output>' + fields.join('') + '</div>', button, data => {
+            const names = data.getAll('fields');
+            return () => {
+              applyFields(names);
+              form.requestSubmit();
+            };
+          }, {confirmLabel:'应用'});
+          const list = config.querySelector('.median-field-config');
+          list.oninput = () => {
+            const term = list.querySelector('input').value.trim();
+            list.querySelectorAll('label').forEach(label => { label.hidden = !label.textContent.includes(term); });
+            list.querySelector('output').textContent = `已选中 ${list.querySelectorAll(':checked').length} 个字段`;
+          };
+          list.oninput();
+          return;
+        }
+        if (mode==='delete') {
+          openDialog('提示','<p>请确认是否删除该查询方案，删除后无法恢复。</p>',button,()=>()=>{
+            layout.presets.delete(old);
+            if (layout.defaultName === old) layout.defaultName = '';
+            form.reset();
+            applyFields(filterNames);
+          },{danger:true,confirmLabel:'删除'});
+          return;
+        }
+        const saved = layout.presets.get(old);
+        const panel = openDialog(button.title,`<label class="median-preset-name">* 方案名称<input name="title" required maxlength="40" value="${escapeHtml(old)}"></label>
+          <label class="median-preset-name">方案描述<textarea name="description" placeholder="请输入">${escapeHtml(saved?.description)}</textarea></label>
+          <label><input type="checkbox" name="default" ${layout.defaultName===old?'checked':''}>设为默认方案</label>`,button,data=>{
+          const name=data.get('title').trim();
+          if (!name) throw new Error('必填项不能为空');
+          if (name==='标准方案' || (layout.presets.has(name) && name!==old)) throw new Error('方案名称已存在');
+          const again = panel.querySelector('[data-again]') === document.activeElement;
+          return () => {
+            layout.presets.set(name,{values:[...new FormData(form)], fields:enabled, description:data.get('description')});
+            if (data.has('default')) layout.defaultName = name;
+            else if (layout.defaultName === name) layout.defaultName = '';
+            refreshPresets(name);
+            notify('保存成功');
+            if (again) {
+              button.click();
+              document.querySelector('.median-dialog[open] .median-preset-name input').value = '';
+            }
+          };
+        }, {confirmLabel:'保存'});
+        panel.querySelector('[type=submit]').insertAdjacentHTML('beforebegin','<button type="button" class="median-action" data-again>保存并新建</button>');
+        panel.querySelector('[data-again]').onclick = () => panel.querySelector('form').requestSubmit();
+      };
+    });
     const value = (record, column) => {
       const path = paths.get(record.orgId) || [];
       if (column === '部门全称' || column === '部门') return path.map(node => node.name).join(' / ') || '超出维护范围';
       if (column === '二级部门') return path[0]?.name;
       if (column === '三级部门') return path.at(-1)?.name;
+      if (column === '计薪币种') return currencyLabel(record[column]);
       if (column === '国家/地区') return [record['国家'], record['地区']].join('/');
       return record[column];
     };
     let criteria = [];
     let rows = [];
+    let areas = [];
+    let page = 1;
+    let size = 20;
+    let total = 0;
+    const pages = container.querySelector('.median-pages');
+    pages.onclick = event => {
+      if (!event.target.dataset.page) return;
+      page = Number(event.target.dataset.page);
+      update();
+    };
+    pages.onchange = event => {
+      if (event.target.tagName === 'SELECT') {
+        size = Number(event.target.value);
+        page = 1;
+      } else page = Math.max(1, Math.floor(Number(event.target.value)) || 1);
+      update();
+    };
     form.onsubmit = event => {
       event.preventDefault();
-      criteria = [...new FormData(form)].map(([key, text]) => [key, text.trim().toLowerCase()]);
+      const data = new FormData(form);
+      areas = data.getAll('area');
+      data.delete('area');
+      criteria = [...data].map(([key, text]) => [key, text.trim().toLowerCase()]);
+      page = 1;
       selected.clear();
       update();
     };
     form.onreset = () => {
+      picker.setDepartment('');
+      refreshPresets();
+      queueMicrotask(syncAreas);
+      page = 1;
+      areas = [];
       criteria = [];
       selected.clear();
       update();
@@ -349,8 +595,8 @@
       batch.hidden = selected.size === 0;
       count.textContent = selected.size ? '已选 ' + selected.size + ' 条' : '';
       const all = table.querySelector('[data-select-all]');
-      all.checked = rows.length > 0 && selected.size === rows.length;
-      all.indeterminate = selected.size > 0 && !all.checked;
+      all.checked = rows.length > 0 && rows.every(row=>selected.has(row));
+      all.indeterminate = rows.some(row=>selected.has(row)) && !all.checked;
       table.querySelectorAll('[data-select-row]').forEach((checkbox) => {
         checkbox.checked = selected.has(rows[Number(checkbox.dataset.selectRow)]);
         checkbox.closest('tr').classList.toggle('is-selected', checkbox.checked);
@@ -359,11 +605,26 @@
 
     function update(message, clearSearch = false) {
       if (clearSearch && criteria.length) form.reset();
-      rows = records.filter(record => criteria.every(([key, text]) => {
+      const filtered = records.filter(record => (!areas.length || areas.includes(value(record,'国家/地区')) ||
+        regions[record['国家']]?.every(place=>areas.includes(record['国家']+'/'+place))) && criteria.every(([key, text]) => {
         if (!text) return true;
+        if (key === 'orgId') return String(record.orgId).toLowerCase() === text;
         const actual = String(value(record, key) ?? '').toLowerCase();
         return key === '城市级别' ? actual === text : actual.includes(text);
       }));
+      total = filtered.length;
+      const last = Math.max(1, Math.ceil(total / size));
+      page = Math.min(page,last);
+      const offset = (page-1)*size;
+      rows = filtered.slice(offset,offset+size);
+      const pageNumbers = [];
+      for (let n=Math.max(1,page-3); n<=Math.min(last,page+3); n++) {
+        pageNumbers.push(`<button data-page="${n}" aria-current="${n===page}">${n}</button>`);
+      }
+      pages.innerHTML = `共${total}条数据<button aria-label="上一页" data-page="${page-1}" ${page===1?'disabled':''}>‹</button>${pageNumbers.join('')}`
+        + `<button aria-label="下一页" data-page="${page+1}" ${page===last?'disabled':''}>›</button><select aria-label="每页条数">`
+        + [10,20,50,100].map(n=>`<option value="${n}" ${size===n?'selected':''}>${n} 条/页</option>`).join('')
+        + '</select>' + (last>1?`跳至<input type="number" min="1" max="${last}" aria-label="跳至页码">页`:'');
       const visible = visibleColumns();
       const displayed = ['selection', ...(layout.index ? ['序号'] : []), ...visible, '操作'];
       const widths = displayed.map((column) => layout.widths[column] ?? columnMinimum(column) + (visible.includes(column) ? 16 : 0));
@@ -378,7 +639,7 @@
             + header + '<button type="button" class="median-column-resize" data-resize-column="' + column
             + '" aria-label="调整' + caption + '列宽" title="调整列宽"></button></th>';
         }).join('') + '</tr></thead><tbody>' + (rows.length ? rows.map((record, index) => {
-          const number = index + 1;
+          const number = offset + index + 1;
           return '<tr><td><input type="checkbox" data-select-row="' + index + '" aria-label="选择第 ' + number + ' 行"></td>'
             + (layout.index ? '<td>' + number + '</td>' : '')
             + visible.map(column => '<td>' + escapeHtml(value(record, column) || '--')
@@ -401,7 +662,7 @@
     }
 
     function confirmDelete(opener, targets) {
-      openDialog('删除中位值记录', '<p class="median-delete-message">确定删除这 ' + targets.size + ' 条中位值记录？</p>',
+      openDialog('提示', '<p>请确认是否删除这 ' + targets.size + ' 条中位值记录，删除后无法恢复。</p>',
         opener, () => () => {
           for (let index = records.length - 1; index >= 0; index--) {
             const record = records[index];
@@ -440,8 +701,10 @@
     table.addEventListener('change', (event) => {
       const checkbox = event.target;
       if (checkbox.hasAttribute('data-select-all')) {
-        selected.clear();
-        if (checkbox.checked) rows.forEach((record) => selected.add(record));
+        for (const record of rows) {
+          if (checkbox.checked) selected.add(record);
+          else selected.delete(record);
+        }
       } else if (checkbox.hasAttribute('data-select-row')) {
         const record = rows[Number(checkbox.dataset.selectRow)];
         if (checkbox.checked) selected.add(record);
@@ -470,6 +733,9 @@
       }
     });
     mountColumnResize(table, layout);
-    update();
+    if (layout.defaultName) {
+      preset.value = layout.defaultName;
+      preset.onchange();
+    } else update();
   };
 })();

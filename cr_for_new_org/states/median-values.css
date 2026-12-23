@@ -1,7 +1,7 @@
 .median-dialog.median-task {
   width: min(1480px, 95vw);
   height: min(810px, 90vh);
-  font-size: 14px;
+  font-size: 12px;
 }
 .median-task[open] { display: flex; flex-direction: column; }
 .median-task > [role=tablist] {
@@ -22,25 +22,108 @@
 .median-task section { padding: 16px 20px; overflow: auto; flex: 1; }
 .median-filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(208px, 100%), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: end;
-  gap: 10px 16px;
+  gap: 8px 12px;
   padding-bottom: 12px;
   border-bottom: 1px solid #edf0f5;
 }
 .median-filters label { display: grid; gap: 5px; min-width: 0; }
-.median-filters > div { text-align: right; }
+.median-filters [hidden] { display: none; }
+.median-query, .median-query-actions, .median-pages {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.median-query { padding-bottom: 4px; margin-bottom: 8px; border-bottom: 1px solid #eee; }
+.median-query b { display: flex; align-items: center; gap: 4px; margin-right: auto; }
+.median-query b svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.median-query .median-action { padding: 0; height: 24px; width: 24px; border-radius: 3px; }
+.median-query select, .median-preset-name input, .median-pages :is(select,input,button), .median-area > details > summary {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #d9d9d9;
+  background: #fff;
+  font: inherit;
+  box-sizing: border-box;
+}
+.median-query select { width: 120px; }
+.median-preset-name { display: grid; gap: 6px; margin-bottom: 12px; }
+.median-preset-name textarea, .median-field-config input[type=search] { padding: 6px 10px; border: 1px solid #d9d9d9; border-radius: 6px; font: inherit; }
+.median-field-config { display: grid; gap: 8px; }
+.median-field-config label:not([hidden]) { display: flex; justify-content: space-between; padding: 6px 0; }
+.median-field-config input[role=switch] { appearance: none; width: 30px; height: 16px; border-radius: 8px; background: #ccc; cursor: pointer; }
+.median-field-config input[role=switch]::before { content: ''; display: block; margin: 2px; width: 12px; height: 12px; background: white; border-radius: 50%; }
+.median-field-config input[role=switch]:checked { background: #3265eb; }
+.median-field-config input[role=switch]:checked::before { transform: translateX(14px); }
+.median-area details details details { margin-left: 16px; }
+.median-query-actions { grid-column: 1/-1; margin-top: 4px; }
+.median-query-actions button:first-child { margin-right: auto; border: none; color: #3265eb; padding: 0; }
+.median-pages { margin-top: 12px; gap: 8px; }
+.median-pages button { cursor: pointer; border-color: transparent; }
+.median-pages button:disabled { cursor: default; }
+.median-pages button[aria-current=true] { color: #3265eb; border-color: currentColor; }
+.median-pages input { width: 58px; }
+.median-area { min-width: 0; display: grid; gap: 5px; }
+.median-area > details { position: relative; }
+.median-area > details > summary {
+  list-style: none;
+  line-height: 28px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.median-area > details > summary::after { float: right; content: '⌄'; color: #aaa; }
+.median-area > details > div {
+  position: absolute;
+  top: 34px;
+  width: 100%;
+  z-index: 6;
+  background: white;
+  box-shadow: 0 4px 14px #0002;
+  border-radius: 6px;
+  max-height: 235px;
+  overflow: auto;
+}
+.median-area details details summary, .median-area details label { padding: 5px 10px; cursor: pointer; }
+.median-area details label { display: flex; padding-left: 30px; }
+.median-area input[type=checkbox] { width: 14px; height: 14px; vertical-align: middle; accent-color: #3265eb; }
+.median-area :is(label,summary):hover { background: #f5f5f5; }
+.median-filters input::placeholder, .median-org-picker button.is-empty, .median-dialog select:has(option[value=""]:checked) { color: #bfbfbf; }
+.median-dialog option { color: #222; }
+.median-dialog :is(select,input,.median-org-picker > button):focus { outline: none; border-color: #4096ff; box-shadow: 0 0 0 2px #1677ff18; }
 .median-fields label { position: relative; }
 .median-percent { position: absolute; right: 10px; bottom: 5px; }
 .median-fields input[name="绩效工资占比"] { padding-right: 32px; }
 .median-fields select:disabled { background: #f5f5f5; color: #666; }
-.median-dialog.median-overseas { width: min(980px, calc(100vw - 32px)); }
+.median-dialog.median-editor { width: min(1000px, calc(100vw - 32px)); }
+.median-editor .median-dialog-body { padding: 16px 30px 24px; }
+.median-editor .median-fields { gap: 25px 20px; }
+.median-dialog .median-fields [aria-invalid=true],
+.median-dialog .median-fields [aria-invalid=true]:focus { border-color: #ff4d4f; box-shadow: none; }
+.median-hint { color: #ff4d4f; position: absolute; top: 100%; left: 0; line-height: 19px; }
+.median-editor .median-fields label { align-content: start; }
+.median-editor .median-fields input[name="绩效工资占比"] { padding-right: 38px; }
+.median-percent { pointer-events: none; }
 .median-task .median-toast { top: 8vh; }
-.median-task .median-table-shell { max-height: 49vh; }
+.median-task section > div { display: flex; flex-direction: column; height: 100%; }
+.median-task section > div > :not(.median-table-shell) { flex-shrink: 0; }
+.median-task .median-table-shell { min-height: 140px; flex: 1; }
+.median-task .median-table { min-width: 100%; }
+.median-task .median-standards-empty { height: 140px; }
 .median-task .median-table thead th { position: sticky; top: 0; z-index: 2; }
 .median-task .median-table th.median-operations { z-index: 3; }
 .median-task .median-settings-menu { z-index: 4; }
+@media (max-width: 900px) {
+  .median-filters { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
 @media (max-width: 560px) {
+  .median-filters { grid-template-columns: minmax(0,1fr); }
+  .median-editor .median-dialog-body { padding-inline: 16px; }
   .median-dialog .median-fields { grid-template-columns: 1fr; }
   .median-standard-controls { flex-wrap: wrap; }
   .median-task section { padding: 12px; }
@@ -52,7 +135,7 @@
   justify-content: center;
   gap: 4px;
   height: 30px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid #d9d9d9;
   border-radius: 6px;
   background: #fff;
@@ -75,8 +158,7 @@
   container-type: inline-size;
   margin-top: 10px;
   overflow-x: auto;
-  border: 1px solid #edf0f5;
-  border-radius: 6px;
+  border: 0;
 }
 
 .median-table {
@@ -95,20 +177,20 @@
 }
 
 .median-table th {
-  background: #f7f8fa;
-  color: #344054;
-  font-weight: 500;
+  background: #fafafa;
+  color: #222;
+  font-weight: 600;
+  height: 35px;
 }
 
 .median-table td {
-  color: #1f2937;
+  color: #222;
+  height: 56px;
   overflow-wrap: anywhere;
   white-space: normal;
 }
 
-.median-table tbody tr:last-child td {
-  border-bottom: 0;
-}
+.median-table tbody tr:hover td { background: #fafafa; }
 
 .median-standards-toolbar {
   display: flex;
@@ -132,8 +214,8 @@
 
 .median-action svg,
 .median-file-picker svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -143,8 +225,8 @@
 }
 
 .median-action.median-primary {
-  border-color: #0e66fb;
-  background: #0e66fb;
+  border-color: #3265eb;
+  background: #3265eb;
   color: #fff;
 }
 
@@ -180,8 +262,9 @@
 .median-danger { color: #cf3030; }
 .median-row-action.median-danger { background: #fff0f0; }
 .median-action.median-danger:hover { color: #a71616; border-color: #fdabab; }
-.median-action.median-danger-primary { color: #fff; border-color: #cf3030; background: #cf3030; }
-.median-action.median-danger-primary:hover { color: #fff; border-color: #a71616; background: #a71616; }
+.median-action.median-danger-primary { color: #ff4d4f; border-color: #ff4d4f; background: #fff; }
+.median-action.median-danger-primary:hover { color: #ff7875; border-color: #ff7875; }
+.median-action.median-danger-primary:focus { outline: 2px solid #91caff; outline-offset: 1px; }
 
 .median-standards-table th { position: relative; }
 .median-standards-table th:first-child,
@@ -229,7 +312,9 @@
 }
 
 .median-settings-columns { display: grid; max-height: min(300px, 45vh); overflow: auto; }
-.median-settings-menu label { display: flex; align-items: center; gap: 5px; min-height: 26px; white-space: nowrap; cursor: pointer; }
+.median-settings-menu label { display: flex; align-items: center; gap: 5px; min-height: 30px; white-space: nowrap; cursor: pointer; }
+.median-settings-columns label span { cursor: grab; }
+.median-settings-menu input, .median-table input { width: 16px; height: 16px; }
 .median-settings-options { gap: 8px; border-bottom: 1px solid #edf0f5; }
 .median-settings-menu input,
 .median-standards-table input[type=checkbox] { margin: 0; vertical-align: middle; accent-color: #0e66fb; }
@@ -250,6 +335,8 @@
 }
 
 .median-dialog {
+  font-size: 12px;
+  line-height: 19px;
   width: min(680px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
   margin: auto;
@@ -275,13 +362,13 @@
 .median-dialog header {
   padding-block: 17px;
   background: #eef2ff;
-  color: #0e66fb;
+  color: #3265eb;
 }
 
 .median-dialog h3 {
   margin: 0;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .median-dialog footer {
@@ -376,9 +463,9 @@
   justify-items: center;
   gap: 8px;
   padding: 14px;
-  border: 1px dashed #0e66fb;
+  border: 1px dashed #d9d9d9;
   border-radius: 6px;
-  background: #f8faff;
+  background: #fafafa;
 }
 
 .median-import-dialog { width: min(600px, calc(100vw - 32px)); }
@@ -399,9 +486,46 @@
 }
 
 .median-file-picker svg { width: 32px; height: 32px; color: #0e66fb; }
-.median-file-format { color: #666; }
+.median-file-format { color: #888; }
+.median-import-fields:hover { border-color: #3265eb; }
 .median-download { color: #0e66fb; }
-.median-delete-message { margin: 8px 0; }
+.median-dialog.median-delete-dialog {
+  box-sizing: border-box;
+  width: min(416px, calc(100vw - 32px));
+  padding: 16px 18px;
+  color: rgba(0, 0, 0, .88);
+}
+.median-delete-dialog header {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+.median-delete-dialog h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 12px/19px sans-serif;
+}
+.median-delete-dialog h3::before {
+  content: '!';
+  width: 18px;
+  border-radius: 50%;
+  text-align: center;
+  font: bold 13px/18px Arial;
+  color: white;
+  background: #faad14;
+}
+.median-delete-dialog .median-dialog-body { padding: 8px 0 0 26px; }
+#median-delete-message { margin: 0; font-size: 12px; line-height: 19px; }
+.median-delete-dialog footer { padding: 12px 0 0; border: 0; }
+.median-delete-dialog .median-action {
+  width: 60px;
+  height: 30px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 12px;
+  letter-spacing: 0;
+}
 
 .median-toast {
   position: fixed;
@@ -410,9 +534,10 @@
   z-index: 10000;
   padding: 8px 16px;
   border-radius: 6px;
-  background: #1f2937;
-  color: #fff;
+  background: white;
+  color: #222;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .16);
   transform: translateX(-50%);
 }
+.median-toast::before { content: '✓'; color: #52c41a; margin-right: 6px; }
 
