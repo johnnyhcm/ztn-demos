@@ -4,14 +4,14 @@
   const initialWorkspace = split.querySelector('.plan-workspace');
   const initialName = initialWorkspace.querySelector('.dept-heading h2').textContent.trim();
   const rootId = 'hqu';
-  const parentId = 'new';
-  const childId = 'new-child';
   let selected = organizations.find(({ name }) => name === initialName)?.id || rootId;
   let tab = initialWorkspace.querySelector('.ant-tabs-tab-active [id$="-people"]')
     ? 'people' : 'establishment';
   let workspace = initialWorkspace;
-  let rootExpanded = true;
-  let parentExpanded = selected === childId;
+  const branches = new Set(organizations.map(org => org.parentId).filter(Boolean));
+  const expandedIds = new Set([rootId]);
+  const byId = new Map(organizations.map(org => [org.id, org]));
+  for (let org = byId.get(selected); org.parentId; org = byId.get(org.parentId)) expandedIds.add(org.parentId);
   const tableObserver = new ResizeObserver(() => syncTableColumns());
 
   split.querySelector('.org-panel-tree').outerHTML = tree;
@@ -32,10 +32,12 @@
       row.classList.toggle('ant-tree-treenode-selected', active);
       wrapper.classList.toggle('ant-tree-node-selected', active);
       wrapper.setAttribute('aria-selected', active);
-      row.style.display = id === rootId || (rootExpanded && (id !== childId || parentExpanded))
-        ? '' : 'none';
+      let org = byId.get(id);
+      while (org.parentId && expandedIds.has(org.parentId)) org = byId.get(org.parentId);
+      row.style.display = org.parentId ? 'none' : '';
     }
-    for (const [id, expanded] of [[rootId, rootExpanded], [parentId, parentExpanded]]) {
+    for (const id of branches) {
+      const expanded = expandedIds.has(id);
       const { row, wrapper } = nodes.get(id);
       const switcher = row.querySelector('.ant-tree-switcher');
       switcher.dataset.branch = id;
@@ -78,6 +80,15 @@
     const view = organizations.find(({ id }) => id === selected);
     workspace.outerHTML = view[tab];
     workspace = split.querySelector('.plan-workspace');
+    const pull = [...workspace.querySelectorAll('button')].find(button => button.textContent.trim() === '拉取最新员工及编制');
+    if (pull) {
+      const entry = pull.cloneNode(false);
+      entry.disabled = !organizations.some(org => org.isNew);
+      if (entry.disabled) entry.title = '当前规划任务暂无新增组织';
+      entry.textContent = '维护新增组织中位值';
+      entry.onclick = () => window.openTaskMedians();
+      pull.before(entry);
+    }
 
     const unsupported = new Set([
       '导入', '拉取最新员工及编制', '新增编制', '批量编辑编制',
@@ -120,8 +131,9 @@
   treeElement.addEventListener('click', (event) => {
     const switcher = event.target.closest('[data-branch]');
     if (switcher) {
-      if (switcher.dataset.branch === rootId) rootExpanded = !rootExpanded;
-      else parentExpanded = !parentExpanded;
+      const id = switcher.dataset.branch;
+      if (expandedIds.has(id)) expandedIds.delete(id);
+      else expandedIds.add(id);
       updateTree();
       return;
     }
@@ -138,8 +150,8 @@
     }
     if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && node.hasAttribute('aria-expanded')) {
       event.preventDefault();
-      if (node.dataset.organization === rootId) rootExpanded = event.key === 'ArrowRight';
-      else parentExpanded = event.key === 'ArrowRight';
+      if (event.key === 'ArrowRight') expandedIds.add(node.dataset.organization);
+      else expandedIds.delete(node.dataset.organization);
       updateTree();
     }
   });

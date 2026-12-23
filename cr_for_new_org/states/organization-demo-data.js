@@ -168,5 +168,30 @@
       insertionPoint = row;
     }
   }
+  // 已有部门随上级划入新增组织，保留原组织身份。
+  let previous = childRow;
+  for (const [id, name, depth] of [['moved', '应用研发部', 4], ['moved-team', '平台研发组', 5]]) {
+    const row = childRow.cloneNode(true);
+    row.querySelector('.org-node-title').textContent = '';
+    const title = row.querySelector('.org-node-title');
+    title.append(document.createElement('span'));
+    title.firstChild.textContent = name;
+    if (depth === 4) row.querySelector('.ant-tree-switcher').replaceWith(sourceRow.querySelector('.ant-tree-switcher').cloneNode(true));
+    else row.querySelector('.ant-tree-indent').append(row.querySelector('.ant-tree-indent-unit').cloneNode());
+    previous.after(row);
+    previous = row;
+    const view = { id, name };
+    for (const field of ['establishment', 'people']) {
+      const page = renameView(emptyOrgView[field], name, 0);
+      page.section.querySelector('.dept-heading .ant-tag')?.remove();
+      view[field] = page.template.innerHTML;
+    }
+    views.organizations.splice(sourceIndex + depth - 2, 0, view);
+  }
   views.tree = tree.innerHTML;
+  const parents = { 'new-child': 'new', moved: 'new', 'moved-team': 'moved' };
+  for (const org of views.organizations) {
+    org.parentId = org.id === 'hqu' ? null : parents[org.id] || 'hqu';
+    org.isNew = ['new', 'new-child', 'new-2', 'new-3'].includes(org.id);
+  }
 })();

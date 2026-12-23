@@ -1,55 +1,49 @@
-.plan-workspace.median-mode > .table-main {
-  display: none;
+.median-dialog.median-task {
+  width: min(1480px, 95vw);
+  height: min(810px, 90vh);
+  font-size: 14px;
 }
-
-.plan-workspace.median-mode > .median-panel {
-  display: block;
-}
-
-.median-tab .ant-tabs-tab-btn {
-  white-space: nowrap;
-}
-
-.median-tab[data-median-tab="domestic"] {
-  margin-left: 14px;
-}
-
-.median-panel {
-  display: none;
-  margin: 12px 14px 16px;
-  color: #333;
-}
-
-.median-source-row {
+.median-task[open] { display: flex; flex-direction: column; }
+.median-task > [role=tablist] {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid #e9edf4;
-  border-radius: 6px;
-  background: #fafbfd;
+  gap: 26px;
+  margin: 0 20px;
+  border-bottom: 1px solid #eee;
 }
-
-.median-source-label {
-  color: #6b7280;
-}
-
-.median-source-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #1f2937;
+.median-task [role=tab] {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 12px 0;
   cursor: pointer;
+  font: inherit;
 }
-
-.median-source-option input {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  accent-color: #0e66fb;
+.median-task [aria-selected=true] { color: #0e66fb; border-bottom-color: currentColor; }
+.median-task section { padding: 16px 20px; overflow: auto; flex: 1; }
+.median-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(208px, 100%), 1fr));
+  align-items: end;
+  gap: 10px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edf0f5;
+}
+.median-filters label { display: grid; gap: 5px; min-width: 0; }
+.median-filters > div { text-align: right; }
+.median-fields label { position: relative; }
+.median-percent { position: absolute; right: 10px; bottom: 5px; }
+.median-fields input[name="绩效工资占比"] { padding-right: 32px; }
+.median-fields select:disabled { background: #f5f5f5; color: #666; }
+.median-dialog.median-overseas { width: min(980px, calc(100vw - 32px)); }
+.median-task .median-toast { top: 8vh; }
+.median-task .median-table-shell { max-height: 49vh; }
+.median-task .median-table thead th { position: sticky; top: 0; z-index: 2; }
+.median-task .median-table th.median-operations { z-index: 3; }
+.median-task .median-settings-menu { z-index: 4; }
+@media (max-width: 560px) {
+  .median-dialog .median-fields { grid-template-columns: 1fr; }
+  .median-standard-controls { flex-wrap: wrap; }
+  .median-task section { padding: 12px; }
 }
 
 .median-action {
@@ -312,7 +306,7 @@
 
 .median-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px 20px;
 }
 
@@ -322,6 +316,9 @@
   min-width: 0;
 }
 
+.median-org-picker > button,
+.median-filters select,
+.median-filters input,
 .median-fields input,
 .median-fields select {
   box-sizing: border-box;
@@ -336,7 +333,31 @@
   font: inherit;
 }
 
-.median-fields input[readonly] {
+.median-org-picker { display: grid; position: relative; gap: 5px; min-width: 0; }
+.median-org-picker > button { text-align: left; cursor: pointer; }
+.median-org-picker > button::after { content: '⌄'; float: right; color: #777; }
+.median-org-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  width: 100%;
+  max-height: min(250px, 40vh);
+  overflow: auto;
+  padding: 6px;
+  background: white;
+  box-shadow: 0 4px 14px rgba(0,0,0,.15);
+  border-radius: 6px;
+}
+.median-org-menu details > :not(summary) { margin-left: 16px; }
+.median-org-menu summary { cursor: pointer; color: #777; list-style: none; }
+.median-org-menu summary::-webkit-details-marker { display: none; }
+.median-org-menu summary::before { display: inline-block; width: 16px; content: '▸'; text-align: center; }
+.median-org-menu details[open] > summary::before { content: '▾'; }
+.median-org-menu details > button { display: block; padding-left: 22px; }
+.median-org-menu button { border: 0; background: transparent; padding: 6px; font: inherit; color: #333; cursor: pointer; }
+.median-org-menu button:enabled:hover { background: #edf3ff; color: #0e66fb; }
+.median-org-menu button:disabled { color: #999; cursor: default; }
+.median-org-picker > button:disabled {
   background: #f5f5f5;
   color: #666;
 }
