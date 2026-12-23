@@ -86,7 +86,7 @@
       16: definition.abc,
       17: '正式编制',
       18: '--',
-      19: 'DEMO',
+      19: 'HQU-100%',
       20: definition.collar
     };
     for (const [index, value] of Object.entries(values)) setCell(row, Number(index), value);
