@@ -6,10 +6,18 @@
     const bodyTable = body?.querySelector('table');
     if (!headerTable || !bodyTable) continue;
 
-    const headerCols = [...headerTable.querySelectorAll(':scope > colgroup > col')];
+    const headerGroup = headerTable.querySelector(':scope > colgroup');
     const bodyCols = [...bodyTable.querySelectorAll(':scope > colgroup > col')];
+    if (!bodyCols.length || !headerGroup) continue;
+    if (!headerGroup.children.length) {
+      headerGroup.append(...bodyCols.map((col) => col.cloneNode(false)));
+      if (headerTable.querySelector('thead .ant-table-cell-scrollbar')) {
+        headerGroup.append(document.createElement('col'));
+      }
+    }
+    const headerCols = [...headerGroup.children];
     const hasGutter = headerCols.length === bodyCols.length + 1;
-    if (!bodyCols.length || (!hasGutter && headerCols.length !== bodyCols.length)) continue;
+    if (!hasGutter && headerCols.length !== bodyCols.length) continue;
 
     const syncColumns = () => {
       const width = bodyTable.getBoundingClientRect().width;
@@ -23,6 +31,7 @@
       });
       if (hasGutter) headerCols[bodyCols.length].style.width = `${gutter}px`;
       header.scrollLeft = body.scrollLeft;
+      headerTable.style.removeProperty('visibility');
     };
     syncColumns();
     const observer = new ResizeObserver(syncColumns);
