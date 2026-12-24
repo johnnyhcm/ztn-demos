@@ -52,14 +52,24 @@
       <input type="search" class="ant-input css-j7fkny organization-search"
         aria-label="搜索组织名称" placeholder="搜索组织名称">
       <label><input type="checkbox" data-all>全部组织</label>
-      ${Object.entries(organizations).map(([parent, children]) => `
+      <div class="organization-list">
+      ${Object.entries(organizations).map(([parent, children], index) => `
         <div class="organization-branch">
-          <label><input type="checkbox" data-organization="${parent}">${parent}</label>
-          <div class="organization-children">
+          <div class="organization-parent">
+            <button type="button" class="organization-toggle" aria-label="${parent}的下级部门"
+              aria-expanded="false" aria-controls="organization-children-${index}">
+              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+                <path d="M4 2.5 8 6 4 9.5Z"/>
+              </svg>
+            </button>
+            <label><input type="checkbox" data-organization="${parent}">${parent}</label>
+          </div>
+          <div id="organization-children-${index}" class="organization-children" hidden>
             ${children.map((child) => `<label><input type="checkbox" data-organization="${child}">${child}</label>`).join('')}
           </div>
         </div>`).join('')}
       <div class="organization-empty" role="status" hidden>未找到匹配的组织</div>
+      </div>
       <div class="organization-actions">
         <button type="button" class="ant-btn ant-btn-primary css-j7fkny">应用</button>
       </div>
@@ -82,7 +92,14 @@
     .organization-search { margin-bottom: 5px; }
     .organization-empty { padding: 8px 5px; color: #888; }
     #organization-options [hidden] { display: none; }
-    .organization-children { padding-left: 18px; }
+    .organization-list { max-height: min(280px, 40vh); overflow-y: auto; }
+    .organization-parent { display: flex; align-items: center; }
+    .organization-parent label { flex: 1; }
+    .organization-toggle { display: inline-flex; flex: 0 0 22px; align-items: center; justify-content: center;
+      height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
+    .organization-toggle:hover { background: #f5f7fd; }
+    .organization-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+    .organization-children { padding-left: 36px; }
     .organization-actions { display: flex; justify-content: flex-end;
       margin-top: 5px; padding-top: 6px; border-top: 1px solid #eee; }
     #app tr[hidden], .batch-footer button[hidden] { display: none; }
@@ -98,7 +115,8 @@
   const emptySearch = panel.querySelector('.organization-empty');
   const options = new Map([...panel.querySelectorAll('[data-organization]')]
     .map((input) => [input.dataset.organization, input]));
-  const apply = panel.querySelector('button');
+  const apply = panel.querySelector('.organization-actions button');
+  const expanded = new Set();
   let selected = new Set(all);
   let draft = new Set(selected);
 
@@ -121,8 +139,14 @@
         options.get(child).parentElement.hidden = !matchesParent && !child.toLowerCase().includes(keyword);
       }
       branch.hidden = !matchesParent && organizations[parent].every((child) => options.get(child).parentElement.hidden);
+      setExpanded(branch, keyword ? !branch.hidden : expanded.has(parent));
     }
     emptySearch.hidden = branches.some((branch) => !branch.hidden);
+  }
+
+  function setExpanded(branch, open) {
+    branch.querySelector('.organization-toggle').setAttribute('aria-expanded', String(open));
+    branch.querySelector('.organization-children').hidden = !open;
   }
 
   function setOpen(open, focusTrigger = false) {
@@ -141,6 +165,18 @@
 
   trigger.addEventListener('click', () => setOpen(panel.hidden));
   search.addEventListener('input', filterOptions);
+  for (const branch of branches) {
+    const toggle = branch.querySelector('.organization-toggle');
+    const parent = branch.querySelector('[data-organization]').dataset.organization;
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') === 'false';
+      setExpanded(branch, open);
+      if (!search.value.trim()) {
+        if (open) expanded.add(parent);
+        else expanded.delete(parent);
+      }
+    });
+  }
   document.addEventListener('click', (event) => {
     if (!panel.hidden && !controls.contains(event.target)) setOpen(false);
   });
