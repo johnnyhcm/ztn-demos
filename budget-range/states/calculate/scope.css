@@ -1,0 +1,66 @@
+#scope {
+  --blue: #0e66fb;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(400px, 100vw - 24px);
+  height: min(520px, 100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: white;
+  color: #262626;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 16%);
+  font: 12px/1.5 -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+}
+#scope[open] { display: flex; flex-direction: column; }
+#scope::backdrop { background: rgb(0 0 0 / 36%); }
+#scope .scope-row[hidden], #scope [hidden], #scope-result[hidden] { display: none; }
+#scope header, #scope footer, #scope label, #scope .scope-row, #scope button {
+  display: flex; align-items: center;
+}
+#scope header {
+  min-height: 48px; padding: 0 14px 0 20px; gap: 10px;
+  background: #eef2ff; color: #59667c;
+}
+#scope header strong { color: var(--blue); font-size: 14px; }
+#scope button { justify-content: center; cursor: pointer; }
+#scope button:not(.ant-btn) { background: transparent; color: inherit; border: none; padding: 0; }
+#scope svg { width: 14px; height: 14px; fill: currentColor; }
+#scope header .ant-modal-close { position: static; margin-left: auto; width: 28px; height: 28px; }
+#scope .scope-search {
+  flex: none; margin: 16px 20px 6px; padding: 0 9px; gap: 6px; height: 30px;
+  border: 1px solid #d9d9d9; border-radius: 6px; color: #888;
+}
+#scope .scope-search:focus-within { border-color: var(--blue); box-shadow: 0 0 0 2px #eef2ff; }
+#scope input[type=search] { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #262626; }
+#scope input[type=checkbox] { width: 14px; height: 14px; margin: 0; accent-color: var(--blue); cursor: pointer; }
+#scope .scope-all, #scope .scope-row label { gap: 8px; cursor: pointer; }
+#scope .scope-all { margin: 0 20px; padding-left: 20px; min-height: 36px; border-bottom: 1px solid #eee; }
+#scope .scope-tree { overflow: auto; flex: 1; padding: 6px 12px; overscroll-behavior: contain; }
+#scope .scope-row { padding: 0 8px 0 calc(8px + var(--depth) * 20px); border-radius: 4px; }
+#scope .scope-row:hover, #scope .scope-row:has(:focus-visible) { background: #f5f7fd; }
+#scope .scope-row label { min-height: 30px; flex: 1; overflow-wrap: anywhere; }
+#scope .scope-row .toggle { width: 20px; height: 28px; color: #222; }
+#scope .scope-row .toggle[hidden] { display: flex; visibility: hidden; }
+#scope .toggle svg { width: 10px; height: 10px; }
+#scope .toggle[aria-expanded=true] svg { transform: rotate(90deg); }
+#scope .toggle:disabled { cursor: default; }
+#scope .scope-row .only { padding: 4px; color: var(--blue); }
+#scope .path label { color: #666; cursor: default; }
+#scope .path input, #scope .path .only { visibility: hidden; }
+@media (hover: hover) and (pointer: fine) {
+  #scope .scope-row:not(:hover):not(:has(:focus-visible)) .only { opacity: 0; pointer-events: none; }
+}
+#scope .scope-empty { text-align: center; margin: 48px 0; color: #888; }
+#scope footer { gap: 10px; padding: 10px 20px; border-top: 1px solid #eee; color: #666; }
+#scope footer span { margin-right: auto; }
+#scope footer b { color: var(--blue); font-weight: 500; }
+#scope footer button { height: 30px; padding: 0 12px; }
+#scope footer button:disabled { cursor: not-allowed; }
+#scope .ant-btn-primary:enabled { background: var(--blue); }
+#scope .ant-btn-primary:enabled:hover { background: #036dde; }
+#scope-result {
+  position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 1100;
+  background: white; padding: 10px 16px; border-radius: 8px; box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
