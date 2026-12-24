@@ -98,14 +98,33 @@
     filter();
     tree.scrollTop = 0;
   };
+  const result = document.querySelector('#scope-result');
+  let resultTimer;
+  dialog.querySelector('.ant-modal-close').onclick = () => dialog.close();
+  dialog.querySelector('.ant-btn-default').onclick = () => dialog.close();
+  search.onkeydown = event => {
+    if (event.key !== 'Escape' || event.isComposing) return;
+    event.preventDefault();
+    dialog.close();
+  };
+  dialog.onclose = () => {
+    selected.clear();
+    search.value = '';
+    for (const node of nodes) node.expanded = node === nodes[0];
+    filter();
+    tree.scrollTop = 0;
+  };
   start.onclick = () => {
-    const result = document.querySelector('#scope-result');
     const names = [...selected].map(node => node.name);
     result.textContent = `模拟测算：${names.length <= 2 ? names.join('、') : `已选 ${names.length} 个部门`}`;
     dialog.close();
     result.hidden = false;
-    setTimeout(() => dialog.querySelector('.ant-btn-default').click(), 1500);
+    clearTimeout(resultTimer);
+    resultTimer = setTimeout(() => { result.hidden = true; }, 1500);
   };
   filter();
-  dialog.showModal();
+  if (location.hash === '#calculate') {
+    history.replaceState(null, '', location.href.split('#')[0]);
+    dialog.showModal();
+  }
 })();
