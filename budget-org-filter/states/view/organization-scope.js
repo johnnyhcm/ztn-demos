@@ -62,7 +62,8 @@
                 <path d="M4 2.5 8 6 4 9.5Z"/>
               </svg>
             </button>
-            <label><input type="checkbox" data-organization="${parent}">${parent}</label>
+            <label><input type="checkbox" data-organization="${parent}"><span>${parent}</span></label>
+            <button type="button" class="organization-only" aria-label="仅选当前：${parent}">仅选当前</button>
           </div>
           <div id="organization-children-${index}" class="organization-children" hidden>
             ${children.map((child) => `<label><input type="checkbox" data-organization="${child}">${child}</label>`).join('')}
@@ -83,7 +84,7 @@
     .organization-scope > button { display: inline-flex; align-items: center; gap: 5px; }
     .organization-value { max-width: 125px; overflow: hidden; text-overflow: ellipsis; }
     #organization-options { position: absolute; top: calc(100% + 4px); left: 0; z-index: 10;
-      width: 210px; padding: 8px; border: 1px solid #eee; border-radius: 6px;
+      width: min(300px, calc(100vw - 24px)); padding: 8px; border: 1px solid #eee; border-radius: 6px;
       background: #fff; box-shadow: 0 4px 12px rgb(0 0 0 / 12%); font-weight: normal; }
     #organization-options label { display: flex; align-items: center; gap: 7px;
       cursor: pointer; min-height: 28px; padding: 0 5px; border-radius: 4px; }
@@ -94,7 +95,16 @@
     #organization-options [hidden] { display: none; }
     .organization-list { max-height: min(280px, 40vh); overflow-y: auto; }
     .organization-parent { display: flex; align-items: center; }
-    .organization-parent label { flex: 1; }
+    .organization-parent label { flex: 1; min-width: 0; }
+    .organization-parent label span { white-space: normal; overflow-wrap: anywhere; }
+    .organization-only { flex: none; padding: 4px; border: 0; background: transparent;
+      color: #405fff; cursor: pointer; white-space: nowrap; }
+    .organization-only:hover { text-decoration: underline; }
+    @media (hover: hover) and (pointer: fine) {
+      .organization-parent:not(:hover):not(:has(:focus-visible)) .organization-only {
+        opacity: 0; pointer-events: none;
+      }
+    }
     .organization-toggle { display: inline-flex; flex: 0 0 22px; align-items: center; justify-content: center;
       height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
     .organization-toggle:hover { background: #f5f7fd; }
@@ -167,6 +177,7 @@
   search.addEventListener('input', filterOptions);
   for (const branch of branches) {
     const toggle = branch.querySelector('.organization-toggle');
+    const only = branch.querySelector('.organization-only');
     const parent = branch.querySelector('[data-organization]').dataset.organization;
     toggle.addEventListener('click', () => {
       const open = toggle.getAttribute('aria-expanded') === 'false';
@@ -175,6 +186,11 @@
         if (open) expanded.add(parent);
         else expanded.delete(parent);
       }
+    });
+    only.addEventListener('click', () => {
+      draft.add(parent);
+      for (const child of organizations[parent]) draft.delete(child);
+      synchronizeOptions();
     });
   }
   document.addEventListener('click', (event) => {
