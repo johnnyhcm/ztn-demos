@@ -1,9 +1,5 @@
 (() => {
-  const organizations = {
-    '示例速运事业部': ['速运一部', '速运二部'],
-    '示例仓储事业部': ['仓储一部', '仓储二部'],
-  };
-  const all = Object.entries(organizations).flatMap(([parent, children]) => [parent, ...children]);
+  const { mount, read, fragment } = window.budgetOrganizationTree;
   const toolbarButton = [...document.querySelectorAll('.ant-card-head-title button')]
     .find((button) => button.textContent.trim() === '预算测算');
   const calculationActions = toolbarButton.parentElement;
@@ -51,25 +47,9 @@
     <div id="organization-options" role="group" aria-label="组织范围" hidden>
       <input type="search" class="ant-input css-j7fkny organization-search"
         aria-label="搜索组织名称" placeholder="搜索组织名称">
-      <label><input type="checkbox" data-all>全部组织</label>
-      <div class="organization-list">
-      ${Object.entries(organizations).map(([parent, children], index) => `
-        <div class="organization-branch">
-          <div class="organization-parent">
-            <button type="button" class="organization-toggle" aria-label="${parent}的下级部门"
-              aria-expanded="false" aria-controls="organization-children-${index}">
-              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
-                <path d="M4 2.5 8 6 4 9.5Z"/>
-              </svg>
-            </button>
-            <label><input type="checkbox" data-organization="${parent}"><span>${parent}</span></label>
-            <button type="button" class="organization-only" aria-label="仅选当前：${parent}">仅选当前</button>
-          </div>
-          <div id="organization-children-${index}" class="organization-children" hidden>
-            ${children.map((child) => `<label><input type="checkbox" data-organization="${child}">${child}</label>`).join('')}
-          </div>
-        </div>`).join('')}
-      <div class="organization-empty" role="status" hidden>未找到匹配的组织</div>
+      <label class="scope-all"><input type="checkbox"><span>全部组织</span></label>
+      <div class="scope-tree" role="group" aria-label="组织架构">
+        <div class="scope-empty" role="status" hidden>未找到匹配的部门</div>
       </div>
       <div class="organization-actions">
         <button type="button" class="ant-btn ant-btn-primary css-j7fkny">应用</button>
@@ -91,25 +71,22 @@
     #organization-options label:hover { background: #f5f7fd; }
     #organization-options input[type="checkbox"] { margin: 0; accent-color: #405fff; }
     .organization-search { margin-bottom: 5px; }
-    .organization-empty { padding: 8px 5px; color: #888; }
     #organization-options [hidden] { display: none; }
-    .organization-list { max-height: min(280px, 40vh); overflow-y: auto; }
-    .organization-parent { display: flex; align-items: center; }
-    .organization-parent label { flex: 1; min-width: 0; }
-    .organization-parent label span { white-space: normal; overflow-wrap: anywhere; }
-    .organization-only { flex: none; padding: 4px; border: 0; background: transparent;
-      color: #405fff; cursor: pointer; white-space: nowrap; }
-    .organization-only:hover { text-decoration: underline; }
-    @media (hover: hover) and (pointer: fine) {
-      .organization-parent:not(:hover):not(:has(:focus-visible)) .organization-only {
-        opacity: 0; pointer-events: none;
-      }
-    }
-    .organization-toggle { display: inline-flex; flex: 0 0 22px; align-items: center; justify-content: center;
-      height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
-    .organization-toggle:hover { background: #f5f7fd; }
-    .organization-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
-    .organization-children { padding-left: 36px; }
+    #organization-options .scope-tree { max-height: min(280px, 40vh); overflow-y: auto; }
+    #organization-options .scope-empty { padding: 8px 5px; color: #888; }
+    #organization-options .scope-row { display: flex; align-items: center;
+      padding-left: calc(var(--depth) * 18px); }
+    #organization-options .scope-row label { flex: 1; min-width: 0; }
+    #organization-options .scope-row label span { white-space: normal; overflow-wrap: anywhere; }
+    #organization-options .scope-row .toggle { display: inline-flex; flex: 0 0 22px;
+      align-items: center; justify-content: center; height: 28px;
+      padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
+    #organization-options .scope-row .toggle:hover:not(:disabled) { background: #f5f7fd; }
+    #organization-options .scope-row .toggle[hidden] { visibility: hidden; }
+    #organization-options .scope-row .toggle svg { width: 12px; height: 12px; fill: currentColor; }
+    #organization-options .scope-row .toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+    #organization-options .path label { color: #666; cursor: default; }
+    #organization-options .path input { visibility: hidden; }
     .organization-actions { display: flex; justify-content: flex-end;
       margin-top: 5px; padding-top: 6px; border-top: 1px solid #eee; }
     #app tr[hidden], .batch-footer button[hidden] { display: none; }
@@ -119,54 +96,18 @@
   const trigger = controls.querySelector('button');
   const panel = controls.querySelector('#organization-options');
   const value = trigger.querySelector('.organization-value');
-  const selectAll = panel.querySelector('[data-all]');
   const search = panel.querySelector('.organization-search');
-  const branches = [...panel.querySelectorAll('.organization-branch')];
-  const emptySearch = panel.querySelector('.organization-empty');
-  const options = new Map([...panel.querySelectorAll('[data-organization]')]
-    .map((input) => [input.dataset.organization, input]));
   const apply = panel.querySelector('.organization-actions button');
-  const expanded = new Set();
-  let selected = new Set(all);
-  let draft = new Set(selected);
-
-  function synchronizeOptions() {
-    selectAll.checked = draft.size === all.length;
-    selectAll.indeterminate = draft.size > 0 && !selectAll.checked;
-    for (const [name, input] of options) {
-      input.checked = draft.has(name);
-    }
-    apply.disabled = draft.size === 0;
-  }
-
-  function filterOptions() {
-    const keyword = search.value.trim().toLowerCase();
-    selectAll.parentElement.hidden = Boolean(keyword);
-    for (const branch of branches) {
-      const parent = branch.querySelector('[data-organization]').dataset.organization;
-      const matchesParent = parent.toLowerCase().includes(keyword);
-      for (const child of organizations[parent]) {
-        options.get(child).parentElement.hidden = !matchesParent && !child.toLowerCase().includes(keyword);
-      }
-      branch.hidden = !matchesParent && organizations[parent].every((child) => options.get(child).parentElement.hidden);
-      setExpanded(branch, keyword ? !branch.hidden : expanded.has(parent));
-    }
-    emptySearch.hidden = branches.some((branch) => !branch.hidden);
-  }
-
-  function setExpanded(branch, open) {
-    branch.querySelector('.organization-toggle').setAttribute('aria-expanded', String(open));
-    branch.querySelector('.organization-children').hidden = !open;
-  }
+  const tree = mount(panel, apply);
+  tree.reset(read());
+  let scope = tree.snapshot();
+  let selected = new Set(scope.names);
 
   function setOpen(open, focusTrigger = false) {
     panel.hidden = !open;
     trigger.setAttribute('aria-expanded', String(open));
     if (open) {
-      draft = new Set(selected);
-      search.value = '';
-      filterOptions();
-      synchronizeOptions();
+      tree.reset(scope.ids);
       search.focus();
     } else if (focusTrigger) {
       trigger.focus();
@@ -174,25 +115,6 @@
   }
 
   trigger.addEventListener('click', () => setOpen(panel.hidden));
-  search.addEventListener('input', filterOptions);
-  for (const branch of branches) {
-    const toggle = branch.querySelector('.organization-toggle');
-    const only = branch.querySelector('.organization-only');
-    const parent = branch.querySelector('[data-organization]').dataset.organization;
-    toggle.addEventListener('click', () => {
-      const open = toggle.getAttribute('aria-expanded') === 'false';
-      setExpanded(branch, open);
-      if (!search.value.trim()) {
-        if (open) expanded.add(parent);
-        else expanded.delete(parent);
-      }
-    });
-    only.addEventListener('click', () => {
-      draft.add(parent);
-      for (const child of organizations[parent]) draft.delete(child);
-      synchronizeOptions();
-    });
-  }
   document.addEventListener('click', (event) => {
     if (!panel.hidden && !controls.contains(event.target)) setOpen(false);
   });
@@ -202,19 +124,6 @@
       setOpen(false, true);
     }
   });
-  panel.addEventListener('change', ({ target }) => {
-    if (target === selectAll) {
-      draft = new Set(target.checked ? all : []);
-    } else if (target.dataset.organization) {
-      const name = target.dataset.organization;
-      for (const member of [name, ...(organizations[name] ?? [])]) {
-        if (target.checked) draft.add(member);
-        else draft.delete(member);
-      }
-    }
-    synchronizeOptions();
-  });
-
   const rows = (table) => [...table.querySelectorAll('tbody tr.ant-table-row')];
   const cell = (row, index) => row.cells[index]?.textContent.trim();
   const normalize = (name) => name?.replace(/\s+/g, '');
@@ -314,14 +223,16 @@
     toolbarButton.closest('.ant-card').querySelectorAll('.ant-statistic-content-value')
       .forEach((element, index) => { element.textContent = format(amounts[index]); });
 
-    const names = all.filter((name) => selected.has(name));
-    value.textContent = names.length === all.length ? '全部组织' :
+    const { ids, names } = scope;
+    value.textContent = ids === null ? '全部组织' :
       names.length <= 2 ? names.join('、') : `已选 ${names.length} 个组织`;
     trigger.title = names.join('、');
   }
 
   apply.addEventListener('click', () => {
-    selected = new Set(draft);
+    scope = tree.snapshot();
+    selected = new Set(scope.names);
+    history.replaceState(null, '', location.href.split('#')[0] + fragment(scope.ids));
     render();
     setOpen(false, true);
   });
