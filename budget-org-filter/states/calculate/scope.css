@@ -1,0 +1,62 @@
+.scope-dialog {
+  --blue: #0e66fb;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(400px, 100vw - 24px);
+  height: min(520px, 100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: white;
+  color: #262626;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 16%);
+  font: 12px/1.5 -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+}
+.scope-dialog[open] { display: flex; flex-direction: column; }
+.scope-dialog::backdrop { background: rgb(0 0 0 / 36%); }
+.scope-dialog .scope-row[hidden], .scope-dialog [hidden], #scope-result[hidden] { display: none; }
+.scope-dialog header, .scope-dialog footer, .scope-dialog label, .scope-dialog .scope-row, .scope-dialog button {
+  display: flex; align-items: center;
+}
+.scope-dialog header {
+  min-height: 48px; padding: 0 14px 0 20px; gap: 10px;
+  background: #eef2ff; color: #59667c;
+}
+.scope-dialog header strong { color: var(--blue); font-size: 14px; }
+.scope-dialog button { justify-content: center; cursor: pointer; }
+.scope-dialog button:not(.ant-btn) { background: transparent; color: inherit; border: none; padding: 0; }
+.scope-dialog svg { width: 14px; height: 14px; fill: currentColor; }
+.scope-dialog header .ant-modal-close { position: static; margin-left: auto; width: 28px; height: 28px; }
+.scope-dialog .scope-search {
+  flex: none; margin: 16px 20px 6px; padding: 0 9px; gap: 6px; height: 30px;
+  border: 1px solid #d9d9d9; border-radius: 6px; color: #888;
+}
+.scope-dialog .scope-search:focus-within { border-color: var(--blue); box-shadow: 0 0 0 2px #eef2ff; }
+.scope-dialog input[type=search] { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #262626; }
+.scope-dialog input[type=checkbox] { width: 14px; height: 14px; margin: 0; accent-color: var(--blue); cursor: pointer; }
+.scope-dialog .scope-all, .scope-dialog .scope-row label { gap: 8px; cursor: pointer; }
+.scope-dialog .scope-all { margin: 0 20px; padding-left: 20px; min-height: 36px; border-bottom: 1px solid #eee; }
+.scope-dialog .scope-tree { overflow: auto; flex: 1; padding: 6px 12px; overscroll-behavior: contain; }
+.scope-dialog .scope-row { padding: 0 8px 0 calc(8px + var(--depth) * 20px); border-radius: 4px; }
+.scope-dialog .scope-row:hover, .scope-dialog .scope-row:has(:focus-visible) { background: #f5f7fd; }
+.scope-dialog .scope-row label { min-height: 30px; flex: 1; overflow-wrap: anywhere; }
+.scope-dialog .scope-row .toggle { width: 20px; height: 28px; color: #222; }
+.scope-dialog .scope-row .toggle[hidden] { display: flex; visibility: hidden; }
+.scope-dialog .toggle svg { width: 10px; height: 10px; }
+.scope-dialog .toggle[aria-expanded=true] svg { transform: rotate(90deg); }
+.scope-dialog .toggle:disabled { cursor: default; }
+.scope-dialog .path label { color: #666; cursor: default; }
+.scope-dialog .path input { visibility: hidden; }
+.scope-dialog .scope-empty { text-align: center; margin: 48px 0; color: #888; }
+.scope-dialog footer { gap: 10px; padding: 10px 20px; border-top: 1px solid #eee; color: #666; }
+.scope-dialog footer span { margin-right: auto; }
+.scope-dialog footer b { color: var(--blue); font-weight: 500; }
+.scope-dialog footer button { height: 30px; padding: 0 12px; }
+.scope-dialog footer button:disabled { cursor: not-allowed; }
+.scope-dialog .ant-btn-primary:enabled { background: var(--blue); }
+.scope-dialog .ant-btn-primary:enabled:hover { background: #036dde; }
+#scope-result {
+  position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 1100;
+  background: white; padding: 10px 16px; border-radius: 8px; box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}

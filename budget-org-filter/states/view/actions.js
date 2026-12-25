@@ -34,7 +34,7 @@
     if (window.parent !== window && (back.kind === 'modal' || back.kind === 'drawer')) {
       window.parent.postMessage({ type: overlayMessage, id: back.id }, '*');
     } else {
-      location.replace(back.target);
+      location.replace(back.target + window.budgetOrganizationTree.fragment(window.budgetOrganizationTree.read()));
     }
   }
 
