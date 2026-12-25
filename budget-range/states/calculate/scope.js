@@ -51,7 +51,6 @@
     const node = {
       name, parent, row, depth: parent ? parent.depth + 1 : 0,
       box: row.querySelector('input'), toggle: row.querySelector('.toggle'),
-      expanded: !nodes.length,
     };
     row.style.setProperty('--depth', node.depth);
     nodes.push(node);
@@ -107,13 +106,16 @@
     event.preventDefault();
     dialog.close();
   };
-  dialog.onclose = () => {
-    selected.clear();
+  function resetScope() {
     search.value = '';
-    for (const node of nodes) node.expanded = node === nodes[0];
+    for (const node of nodes) {
+      node.expanded = false;
+      selected.add(node);
+    }
     filter();
     tree.scrollTop = 0;
-  };
+  }
+  dialog.onclose = resetScope;
   start.onclick = () => {
     const names = [...selected].map(node => node.name);
     result.textContent = `模拟测算：${names.length <= 2 ? names.join('、') : `已选 ${names.length} 个部门`}`;
@@ -122,7 +124,7 @@
     clearTimeout(resultTimer);
     resultTimer = setTimeout(() => { result.hidden = true; }, 1500);
   };
-  filter();
+  resetScope();
   if (location.hash === '#calculate') {
     history.replaceState(null, '', location.href.split('#')[0]);
     dialog.showModal();
